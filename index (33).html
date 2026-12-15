@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>24RUSH</title>
+<meta name="claude:search" content="24RUSH는 숫자 카드 네 장을 사칙연산으로 합쳐 목표 수(기본 24)를 만드는 수학 퍼즐 웹게임. 카드와 연산 기호를 차례로 눌러 계산하고, 제한 시간 안에 연이어 풀면 콤보 점수가 올라간다. 보라색 문어 마스코트가 나오는 초등 교실용 게임으로 24게임, 메이크텐과 비슷하다.">
+<style>
+@font-face{font-family:'LevelUp';src:url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2610132210@levelup-regular/levelup-regular/LevelUp-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'LevelUp';src:url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2610132210@levelup-regular/levelup-regular/LevelUp-SemiBold.woff2') format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'LevelUp';src:url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2610132210@levelup-regular/levelup-regular/LevelUp-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#f3eeff,#130a26);--band:light-dark(#5b2ed1,#26135a);--panel:light-dark(#fff,#1d1240);--ink:light-dark(#1d1235,#f1ebff);--soft:light-dark(#6d6290,#b3a6d6);--pu:#6a3df0;--pu2:light-dark(#ece4ff,#33226a);--ac:#ffd23f;--ok:#14b48e;--no:#f0476b;--card:light-dark(#fff,#2a1b58);--line:light-dark(#d6c8ff,#47338a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 LevelUp,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.jua{font-family:LevelUp,system-ui,sans-serif;font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.band{background:var(--band);color:#fff;padding:16px 16px 44px}
+.wrap{max-width:1040px;margin:0 auto}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top .bibi{width:64px;height:64px;flex:none}
+.top h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0}
+.top p{margin:2px 0 0;opacity:.85;font-size:14px}
+.tools{margin-left:auto;display:flex;gap:8px}
+.tools button{background:rgba(255,255,255,.16);border:0;border-radius:999px;padding:8px 16px;min-height:44px;color:#fff}
+.console{position:relative;margin:18px auto 0;max-width:640px;min-height:560px;background:var(--panel);color:var(--ink);border-radius:28px;padding:18px;box-shadow:0 14px 0 rgba(0,0,0,.2)}
+.hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hud div{position:relative;background:var(--pu2);border-radius:14px;padding:6px 4px;text-align:center}
+.hud small{display:block;font-size:13px;color:var(--soft)}
+.hud b{font-family:LevelUp;font-weight:700;font-size:26px;line-height:1.15}
+.hud .low b{color:var(--no);animation:blink 1s infinite}
+.talk{display:flex;align-items:center;gap:10px;margin:14px 0}
+.goal{flex:none;background:var(--ac);color:#1d1235;border-radius:18px;padding:4px 14px;text-align:center}
+.goal small{display:block;font-size:13px}
+.goal b{font-family:LevelUp;font-weight:700;font-size:40px;line-height:1}
+.talk .bibi{width:52px;height:52px;flex:none}
+.bubble{flex:1;background:var(--pu2);border-radius:16px;padding:8px 14px;min-height:52px;display:flex;align-items:center;font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:600px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{aspect-ratio:1/1.08;border-radius:22px;border:3px solid var(--line);background:var(--card);font-family:LevelUp;font-weight:700;font-size:clamp(46px,11vw,64px);line-height:1;display:grid;place-items:center;box-shadow:0 6px 0 var(--line);transition:transform .12s,background .12s;padding:0}
+.card.on{border-color:var(--pu);background:var(--pu);color:#fff;box-shadow:0 6px 0 #3b1f99;transform:translateY(-4px)}
+.card.gone{visibility:hidden}
+.card.fresh{animation:pop .28s}
+.card.win{background:var(--ok);border-color:var(--ok);color:#fff;box-shadow:0 6px 0 #0b7a60;animation:pop .35s}
+.cards.shake{animation:shake .4s}
+.fr{display:inline-flex;flex-direction:column;align-items:center;font-size:.62em;line-height:1.05}
+.fr span:first-child{border-bottom:3px solid currentColor;padding:0 8px 3px;margin-bottom:3px}
+.ops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+.op{min-height:64px;border:0;border-radius:18px;background:var(--pu2);font-family:LevelUp;font-weight:700;font-size:38px;line-height:1;box-shadow:0 5px 0 var(--line);transition:transform .1s}
+.op.on{background:var(--ac);color:#1d1235;box-shadow:0 5px 0 #c99a00;transform:translateY(-3px)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.ctl button{flex:1 1 90px;min-height:46px;border-radius:14px;border:2px solid var(--line);background:transparent;font-weight:700;font-size:15px}
+.bibi.hop{animation:hop .5s}
+.bibi.wob{animation:wob .45s}
+@keyframes wob{0%,100%{transform:none}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+@keyframes pop{0%{transform:scale(.7)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@keyframes hop{0%,100%{transform:none}40%{transform:translateY(-10px) rotate(-6deg)}}
+@keyframes blink{50%{opacity:.4}}
+.plus{position:absolute;left:50%;top:-8px;background:var(--ok);color:#fff;font-weight:700;border-radius:999px;padding:0 9px;font-size:14px;white-space:nowrap;pointer-events:none;animation:up 1s forwards}
+@keyframes up{0%{opacity:0;transform:translate(-50%,8px)}20%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-20px)}}
+.overlay{position:absolute;inset:0;background:var(--panel);border-radius:28px;padding:22px;overflow:auto;display:none;z-index:5}
+.overlay.show{display:block}
+.overlay h2{font-size:32px;line-height:1.1;margin:0 0 4px}
+.overlay .sub{color:var(--soft);margin:0 0 14px;font-size:15px}
+.grp{margin:12px 0}
+.grp h3{font-size:18px;margin:0 0 6px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{min-height:44px;padding:6px 16px;border-radius:999px;border:2px solid var(--line);background:transparent;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--pu);border-color:var(--pu);color:#fff}
+.desc{font-size:14px;color:var(--soft);margin:6px 0 0}
+.go{display:block;width:100%;margin-top:18px;min-height:60px;border:0;border-radius:18px;background:var(--ac);color:#1d1235;font-family:LevelUp;font-weight:700;font-size:28px;box-shadow:0 6px 0 #c99a00}
+.go.alt{background:var(--pu2);color:var(--ink);box-shadow:0 6px 0 var(--line);font-size:22px;min-height:52px;margin-top:12px}
+.best{font-size:14px;margin:10px 0 0;color:var(--soft)}
+.home .homeIn{min-height:100%;max-width:540px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.bibi.big{width:clamp(70px,16vh,120px);height:clamp(70px,16vh,120px);margin-bottom:8px}
+.home h2 span{color:var(--pu)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0}
+.chips span{background:var(--pu2);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700}
+.home .go{max-width:360px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.stats div{background:var(--pu2);border-radius:16px;padding:10px;text-align:center}
+.stats small{display:block;font-size:13px;color:var(--soft)}
+.stats b{font-family:LevelUp;font-weight:700;font-size:36px;line-height:1.1}
+.rec{display:inline-block;background:var(--ok);color:#fff;border-radius:999px;padding:2px 12px;font-size:14px;font-weight:700}
+.log{list-style:none;padding:0;margin:8px 0 0;max-height:190px;overflow:auto}
+.log li{padding:7px 10px;border-bottom:1px solid var(--line);font-size:15px}
+.log li span{color:var(--soft);margin-right:8px}
+</style>
+<main class="band">
+ <div class="wrap">
+  <header class="top">
+   <div class="bibi" id="logo"></div>
+   <div><h1>24RUSH</h1><p>바이브클래스 · 사칙연산 스피드 퍼즐</p></div>
+   <div class="tools"><button id="snd" type="button">소리 켬</button><button id="setBtn" type="button">설정</button><button id="rulesBtn" type="button">규칙</button></div>
+  </header>
+
+  <section class="console" id="console" aria-label="게임판">
+   <div class="hud">
+    <div id="hTime"><small>시간</small><b id="vTime">120</b></div>
+    <div><small>점수</small><b id="vScore">0</b></div>
+    <div><small>콤보</small><b id="vCombo">0</b></div>
+    <div><small>푼 문제</small><b id="vSolved">0</b></div>
+   </div>
+   <div class="talk">
+    <div class="goal"><small>목표</small><b id="vGoal">24</b></div>
+    <div class="bibi" id="face"></div>
+    <div class="bubble" id="msg" aria-live="polite">카드를 골라 계산해요</div>
+   </div>
+   <div class="cards" id="cards"></div>
+   <div class="ops" id="ops">
+    <button class="op" data-o="+" type="button" aria-label="더하기">+</button>
+    <button class="op" data-o="-" type="button" aria-label="빼기">−</button>
+    <button class="op" data-o="*" type="button" aria-label="곱하기">×</button>
+    <button class="op" data-o="/" type="button" aria-label="나누기">÷</button>
+   </div>
+   <div class="ctl">
+    <button id="bUndo" type="button">되돌리기</button>
+    <button id="bReset" type="button">처음부터</button>
+    <button id="bHint" type="button">힌트</button>
+    <button id="bSkip" type="button">넘기기</button>
+    <button id="bStop" type="button">그만</button>
+   </div>
+
+   <div class="overlay show home" id="ovHome">
+    <div class="homeIn">
+     <div class="bibi big" id="homeFace"></div>
+     <h2>카드 네 장으로 <span id="hT">24</span>를 만들어요</h2>
+     <p class="sub">카드 → 기호 → 카드를 눌러 합치고, 마지막 한 장을 목표 수로!<br>연달아 맞히면 콤보와 시간 보너스가 쌓여요.</p>
+     <button class="go" id="bGo" type="button">시작!</button>
+     <p class="best" id="homeBest"></p>
+    </div>
+   </div>
+
+   <div class="overlay" id="ovStart">
+    <h2>설정</h2>
+    <p class="sub">바꾼 설정은 이 화면을 새로 열 때까지 유지돼요.</p>
+    <div id="opts"></div>
+    <p class="best" id="bestLine"></p>
+    <button class="go" id="bOk" type="button">확인</button>
+   </div>
+
+   <div class="overlay" id="ovEnd">
+    <h2 id="eTitle">끝!</h2>
+    <p class="sub" id="eSub"></p>
+    <div class="eBody">
+     <div class="eL">
+      <div class="stats">
+       <div><small>점수</small><b id="eScore">0</b></div>
+       <div><small>푼 문제</small><b id="eSolved">0</b></div>
+       <div><small>최고 콤보</small><b id="eCombo">0</b></div>
+      </div>
+      <button class="go" id="bAgain" type="button">한 판 더!</button>
+      <button class="go alt" id="bSet" type="button">설정 바꾸기</button>
+     </div>
+     <div class="eR">
+      <h3 class="jua" style="margin:14px 0 0;font-size:20px">내가 만든 식</h3>
+      <ul class="log" id="eLog"></ul>
+     </div>
+    </div>
+   </div>
+  </section>
+ </div>
+</main>
+
+<style>
+/* 가로 화면: 한 화면에 꽉 차게 */
+@media (orientation:landscape) and (min-width:700px){
+ .band{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:12px 20px 18px}
+ .band .wrap{flex:1;display:flex;flex-direction:column;width:100%;max-width:1500px;min-height:0}
+ .top .bibi{width:46px;height:46px}
+ .top h1{font-size:clamp(26px,5vh,40px)}
+ .top p{display:none}
+ .console{flex:1;min-height:0;max-width:none;width:100%;margin:12px 0 0;padding:clamp(12px,2.4vh,22px);display:grid;gap:clamp(8px,1.6vh,14px) clamp(14px,2.4vw,28px);grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"cards hud" "cards talk" "cards ops" "cards ctl";box-shadow:0 10px 0 rgba(0,0,0,.2)}
+ .hud{grid-area:hud}
+ .hud b{font-size:clamp(20px,4vh,30px)}
+ .talk{grid-area:talk;margin:0}
+ .goal b{font-size:clamp(28px,6vh,44px)}
+ .talk .bibi{width:clamp(38px,7vh,54px);height:clamp(38px,7vh,54px)}
+ .bubble{min-height:0;align-self:stretch}
+ .cards{grid-area:cards;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(10px,2.4vh,20px);height:100%;aspect-ratio:1/1;max-width:100%;justify-self:center;align-self:center}
+ .card{aspect-ratio:auto;width:100%;height:100%;font-size:min(16vh,9vw);border-radius:clamp(16px,3vh,28px)}
+ .ops{grid-area:ops;margin:0;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+ .op{min-height:0;height:100%;font-size:clamp(30px,7vh,52px)}
+ .ctl{grid-area:ctl;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+ .ctl button{min-height:44px;font-size:14px;padding:0 2px}
+ .overlay{padding:clamp(14px,3vh,26px) clamp(18px,3vw,32px)}
+ #opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+ .grp{margin:8px 0}
+ .go{margin-top:12px}
+ .eBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+ .eR h3{margin-top:0!important}
+ .log{max-height:calc(100dvh - 300px)}
+}
+/* 낮은 가로 화면(휴대폰 가로) */
+@media (orientation:landscape) and (min-width:700px) and (max-height:520px){
+ .band{padding:8px 12px 10px}
+ .top{gap:8px}
+ .top .bibi{display:none}
+ .top h1{font-size:22px}
+ .tools button{min-height:36px;padding:4px 12px;font-size:14px}
+ .console{margin-top:6px!important}
+ .home h2{font-size:22px}
+ .bibi.big{display:none}
+ .console{margin:0;border-radius:20px}
+ .hud div{padding:2px}
+ .hud small{font-size:12px}
+ .goal small{display:none}
+ .talk .bibi{display:none}
+ .bubble{font-size:14px;padding:4px 10px}
+ .ctl button{min-height:38px;font-size:13px}
+ .overlay h2{font-size:24px}
+ .overlay .sub{display:none}
+ .seg button{min-height:38px;padding:4px 12px}
+ .desc{display:none}
+ #opts{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px}
+ .grp{margin:4px 0}
+ .grp h3{font-size:15px;margin:0 0 4px}
+ .best{margin:4px 0 0;font-size:13px}
+ .go{min-height:46px;font-size:22px;margin-top:8px}
+}
+</style>
+<style>
+.modal{position:fixed;inset:0;z-index:20;background:rgba(20,8,50,.6);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.show{display:flex}
+.mbox{background:var(--bg);color:var(--ink);border-radius:24px;width:100%;max-width:1000px;max-height:100%;overflow:auto;padding:20px 22px 8px}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.mhead h2{font-size:30px;line-height:1.1;margin:0}
+.mhead button{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--pu);color:#fff;font-weight:700}
+.info .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px}
+.info h2{font-size:24px;line-height:1.1;margin:0 0 10px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.steps li{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border-radius:16px;padding:12px 14px}
+.steps b{flex:none;width:34px;height:34px;border-radius:50%;background:var(--pu);color:#fff;display:grid;place-items:center;font-family:LevelUp;font-weight:700;font-size:20px}
+.info ul.tip{margin:0;padding-left:20px}
+.info ul.tip li{margin:0 0 8px}
+kbd{font:700 14px/1 LevelUp,sans-serif;background:var(--pu2);border:1px solid var(--line);border-radius:6px;padding:3px 7px}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:16px 8px}
+@media(max-height:520px){.steps li{padding:8px 12px}.info .wrap{gap:16px}}
+</style>
+<div class="modal" id="rules" role="dialog" aria-modal="true" aria-labelledby="rulesH">
+ <div class="mbox">
+  <div class="mhead"><h2 id="rulesH">규칙</h2><button id="rulesX" type="button" aria-label="닫기">닫기</button></div>
+  <div class="info">
+ <div class="wrap">
+  <div>
+   <h2>이렇게 해요</h2>
+   <ol class="steps">
+    <li><b>1</b><div>숫자 카드를 하나 누르고, 연산 기호를 누르고, 다른 카드를 눌러요. 두 카드가 계산 결과 한 장으로 합쳐져요.</div></li>
+    <li><b>2</b><div>먼저 누른 카드가 앞에 와요. 8을 누르고 ÷, 2를 누르면 8 ÷ 2예요. 계산 결과가 음수가 되면 안 돼요.</div></li>
+    <li><b>3</b><div>마지막 한 장이 목표 수가 되면 정답! 쉬지 않고 연달아 맞히면 콤보가 쌓여 점수가 커져요.</div></li>
+    <li><b>4</b><div>나누어떨어지지 않으면 분수 카드가 나와요. 분수도 계속 계산에 쓸 수 있어요.</div></li>
+   </ol>
+  </div>
+  <div>
+   <h2>수업에서는</h2>
+   <ul class="tip">
+    <li><b>5학년 자연수의 혼합 계산</b>: 정답을 맞힌 뒤 '내가 만든 식'을 보며 괄호와 계산 순서를 이야기해요.</li>
+    <li><b>저학년</b>: 목표 수를 10으로 바꾸면 메이크텐 놀이가 돼요. 쉬움은 +, −, ×만으로 풀려요.</li>
+    <li><b>분수 단원</b>: 어려움은 계산 중간에 분수를 거쳐야 풀리는 문제가 섞여 나와요.</li>
+    <li>타임어택에서 콤보 시간 보너스를 켜면 1콤보 +1초, 2콤보 +2초… 최대 +10초가 늘어나요. 틀려도 시간은 줄지 않아요.</li>
+    <li>힌트를 쓰거나 넘기면 콤보가 0이 돼요. 점수: 기본 10점 + 콤보 보너스 + 10초 안에 풀면 5점.</li>
+    <li>키보드: <kbd>1</kbd>~<kbd>4</kbd> 카드, <kbd>+</kbd><kbd>-</kbd><kbd>*</kbd><kbd>/</kbd> 기호, <kbd>Backspace</kbd> 되돌리기, <kbd>Esc</kbd> 처음부터</li>
+   </ul>
+  </div>
+ </div>
+ </div>
+  <footer>바이브클래스 · 무료 · 개인정보를 수집하지 않아요 · 최고 점수는 이 기기에만 저장돼요</footer>
+ </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const SYM={'+':'+','-':'−','*':'×','/':'÷'};
+const LVD={easy:'+, −, ×만으로 풀 수 있는 문제예요.',mid:'나눗셈을 써야 풀리는 문제예요.',hard:'분수를 거쳐야 하는 까다로운 문제가 섞여 나와요.'};
+const OPTS=[
+ {k:'mode',t:'모드',o:[['time','타임어택'],['free','연습 (시간 무제한)']]},
+ {k:'dur',t:'제한 시간',o:[[60,'60초'],[120,'120초'],[180,'180초']]},
+ {k:'bonus',t:'콤보 시간 보너스',o:[['on','켬'],['off','끔']]},
+ {k:'lv',t:'난이도',o:[['easy','쉬움'],['mid','보통'],['hard','어려움']]},
+ {k:'tgt',t:'목표 수',o:[[10,'10'],[12,'12'],[20,'20'],[24,'24'],[36,'36']]}
+];
+let S={mode:'time',dur:60,bonus:'on',lv:'easy',tgt:24};
+
+/* 바이비 */
+function bibi(){
+ return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><g stroke="#8b5cf6" stroke-width="14" fill="none" stroke-linecap="round"><path d="M30 62q-3 8-4 15"/><path d="M44 66v14"/><path d="M56 66v14"/><path d="M70 62q3 8 4 15"/></g><ellipse cx="50" cy="42" rx="34" ry="31" fill="#8b5cf6"/><circle cx="39" cy="47" r="3.8" fill="#1d1235"/><circle cx="61" cy="47" r="3.8" fill="#1d1235"/><ellipse cx="28" cy="56" rx="5.5" ry="3" fill="#ff9cc0" opacity=".55"/><ellipse cx="72" cy="56" rx="5.5" ry="3" fill="#ff9cc0" opacity=".55"/></svg>`;
+}
+$('#logo').innerHTML=bibi();$('#homeFace').innerHTML=bibi();$('#face').innerHTML=bibi();
+
+/* 분수 계산 */
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1};
+const R=(n,d=1)=>{if(d<0){n=-n;d=-d}const g=gcd(n,d);return{n:n/g,d:d/g}};
+const calc=(a,o,b)=>o==='+'?R(a.n*b.d+b.n*a.d,a.d*b.d):o==='-'?R(a.n*b.d-b.n*a.d,a.d*b.d):o==='*'?R(a.n*b.n,a.d*b.d):(b.n===0?null:R(a.n*b.d,a.d*b.n));
+const show=v=>v.d===1?String(v.n):`<span class="fr"><span>${v.n}</span><span>${v.d}</span></span>`;
+const txt=v=>v.d===1?String(v.n):`${v.d}분의 ${v.n}`;
+
+/* 풀이기: 음수 금지, 가장 쉬운 풀이 찾기 */
+function solve(nums,T){
+ let easy=null,int=null,any=null;const steps=[];
+ const go=(a,isInt,noDiv)=>{
+  if(a.length===1){
+   if(Math.abs(a[0].v-T)<1e-9){const s={e:a[0].e.slice(1,-1),first:steps[0]};if(isInt&&noDiv)easy=s;else if(isInt)int=int||s;else any=any||s}
+   return;
+  }
+  for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){
+   const x=a[i],y=a[j],rest=a.filter((_,k)=>k!==i&&k!==j);
+   const c=[[x,'+',y],[x,'*',y]];
+   if(x.v>=y.v)c.push([x,'-',y]);else c.push([y,'-',x]);
+   if(y.v!==0)c.push([x,'/',y]);
+   if(x.v!==0&&x.v!==y.v)c.push([y,'/',x]);
+   for(const [p,o,q] of c){
+    const v=o==='+'?p.v+q.v:o==='-'?p.v-q.v:o==='*'?p.v*q.v:p.v/q.v;
+    const ii=Math.abs(v-Math.round(v))<1e-9;
+    steps.push(`${p.e} ${SYM[o]} ${q.e}`);
+    go([...rest,{v,e:`(${p.e} ${SYM[o]} ${q.e})`}],isInt&&ii,noDiv&&o!=='/');
+    steps.pop();
+    if(easy)return;
+   }
+  }
+ };
+ go(nums.map(n=>({v:n,e:String(n)})),true,true);
+ const b=easy||int||any;
+ return b?{nums,lv:easy?'easy':int?'mid':'hard',sol:b.e,first:b.first}:null;
+}
+const CACHE={};
+function all(T){
+ if(CACHE[T])return CACHE[T];
+ const out=[];
+ for(let a=1;a<=9;a++)for(let b=a;b<=9;b++)for(let c=b;c<=9;c++)for(let d=c;d<=9;d++){const r=solve([a,b,c,d],T);if(r)out.push(r)}
+ return CACHE[T]=out;
+}
+function pool(T,lv){
+ const A=all(T);let p=lv==='hard'?A.filter(x=>x.lv!=='easy'):A.filter(x=>x.lv===lv);
+ if(p.length<6)p=A;
+ return p;
+}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* 소리 */
+let AC=null,sound=true;
+function beep(f,d=.08,type='triangle',when=0,vol=.15){
+ if(!sound)return;
+ try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+when,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}
+}
+const sWin=c=>[523,659,784,1047].slice(0,Math.min(4,1+c)).forEach((f,i)=>beep(f,.14,'triangle',i*.07));
+const sNo=()=>{beep(220,.18,'square',0,.08);beep(165,.22,'square',.1,.08)};
+$('#snd').onclick=()=>{sound=!sound;$('#snd').textContent=sound?'소리 켬':'소리 끔';if(sound)beep(660)};
+
+/* 설정 화면 */
+function drawOpts(){
+ $('#opts').innerHTML=OPTS.filter(g=>!((g.k==='dur'||g.k==='bonus')&&S.mode==='free')).map(g=>`<div class="grp"><h3>${g.t}</h3><div class="seg">${g.o.map(([v,l])=>`<button type="button" data-k="${g.k}" data-v="${v}" aria-pressed="${String(S[g.k])===String(v)}">${l}</button>`).join('')}</div>${g.k==='lv'?`<p class="desc">${LVD[S.lv]}</p>`:g.k==='bonus'?'<p class="desc">연속 정답 수만큼 시간이 늘어나요. 1콤보 +1초, 2콤보 +2초… 최대 +10초. 틀려도 시간은 줄지 않아요.</p>':''}</div>`).join('');
+ const b=getBest();
+ $('#bestLine').textContent=S.mode==='time'?(b?`이 설정의 최고 점수: ${b}점`:'이 설정으로는 아직 기록이 없어요.'):'연습 모드는 시간 제한 없이 천천히 풀어요.';
+ $('#vGoal').textContent=S.tgt;$('#hT').textContent=S.tgt;
+ $('#homeBest').textContent=S.mode==='time'&&b?`최고 점수 ${b}점`:'';
+}
+$('#opts').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-k]');if(!b)return;
+ const k=b.dataset.k;S[k]=(k==='dur'||k==='tgt')?+b.dataset.v:b.dataset.v;
+ beep(520,.05);drawOpts();
+});
+const key=()=>`bc24|${S.mode}|${S.mode==='time'?S.dur+S.bonus:0}|${S.lv}|${S.tgt}`;
+function getBest(){try{return +localStorage.getItem(key())||0}catch(e){return 0}}
+function setBest(v){try{localStorage.setItem(key(),v)}catch(e){}}
+
+/* 게임 */
+let G=null,timer=null;
+function say(t,m='idle'){
+ $('#msg').textContent=t;const f=$('#face');
+ f.classList.remove('hop','wob');if(m!=='idle'){void f.offsetWidth;f.classList.add(m==='joy'?'hop':'wob')}
+}
+function start(){
+ ['#ovHome','#ovStart','#ovEnd'].forEach(x=>$(x).classList.remove('show'));
+ G={score:0,combo:0,best:0,solved:[],deck:[],left:S.dur,end:0,lock:false};
+ if(S.mode==='time')G.end=performance.now()+S.dur*1000;
+ $('#bSkip').textContent=S.mode==='time'?'넘기기':'정답 보기';
+ next();say('시작! 카드를 골라요','joy');
+ clearInterval(timer);
+ if(S.mode==='time')timer=setInterval(tick,100);
+ hud();
+}
+function next(){
+ if(!G.deck.length)G.deck=shuffle(pool(S.tgt,S.lv));
+ G.p=G.deck.pop();G.order=shuffle(G.p.nums);G.t0=performance.now();G.hinted=false;G.lock=false;
+ reset(true);
+}
+function reset(quiet){
+ G.slots=G.order.map(n=>({v:R(n),e:String(n),fresh:!quiet||true}));
+ G.sel=-1;G.op=null;G.hist=[];G.win=-1;render();
+}
+function render(){
+ $('#cards').innerHTML=G.slots.map((c,i)=>c?`<button type="button" class="card${i===G.sel?' on':''}${i===G.win?' win':c.fresh?' fresh':''}" data-i="${i}" aria-label="카드 ${txt(c.v)}">${show(c.v)}</button>`:'<div class="card gone" aria-hidden="true"></div>').join('');
+ G.slots.forEach(c=>{if(c)c.fresh=false});
+ document.querySelectorAll('.op').forEach(b=>b.classList.toggle('on',b.dataset.o===G.op));
+ hud();
+}
+function hud(){
+ $('#vTime').textContent=S.mode==='time'?Math.max(0,Math.ceil(G?G.left:S.dur)):'∞';
+ $('#hTime').classList.toggle('low',S.mode==='time'&&!!G&&G.left<=10&&G.left>0);
+ $('#vScore').textContent=G?G.score:0;$('#vCombo').textContent=G?G.combo:0;$('#vSolved').textContent=G?G.solved.length:0;
+}
+function tick(){
+ G.left=(G.end-performance.now())/1000;
+ if(G.left<=0){G.left=0;finish();return}
+ hud();
+}
+function tapCard(i){
+ if(!G||G.lock||!G.slots[i])return;
+ if(G.sel===-1){G.sel=i;G.op=null;beep(440,.04)}
+ else if(G.sel===i){G.sel=-1;G.op=null}
+ else if(!G.op){G.sel=i;beep(440,.04)}
+ else{combine(G.sel,G.op,i);return}
+ render();
+}
+function tapOp(o){
+ if(!G||G.lock)return;
+ if(G.sel===-1){say('먼저 숫자 카드를 골라요','oops');return}
+ G.op=G.op===o?null:o;beep(600,.04);render();
+}
+function combine(a,o,b){
+ const A=G.slots[a],B=G.slots[b],v=calc(A.v,o,B.v);
+ if(!v){say('0으로는 나눌 수 없어요','oops');G.op=null;sNo();render();return}
+ if(v.n<0){say('음수가 되면 안 돼요. 큰 수에서 빼 볼까요?','oops');G.op=null;sNo();render();return}
+ G.hist.push({slots:G.slots.map(s=>s&&{...s,fresh:false}),sel:a});
+ G.slots[b]={v,e:`(${A.e} ${SYM[o]} ${B.e})`,fresh:true};G.slots[a]=null;G.sel=b;G.op=null;
+ beep(520,.06);
+ if(G.slots.filter(Boolean).length===1){
+  if(v.d===1&&v.n===S.tgt)win(b);
+  else{render();say(`${txt(v)}이(가) 나왔어요. 다시 해 봐요!`,'oops');sNo();const c=$('#cards');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');G.lock=true;setTimeout(()=>{if(G&&!G.over){G.lock=false;reset(false);say('처음부터 다시!','idle')}},750)}
+  return;
+ }
+ render();
+}
+function win(b){
+ G.lock=true;G.win=b;G.sel=-1;
+ const sec=(performance.now()-G.t0)/1000;
+ let pts,m;
+ if(G.hinted){G.combo=0;pts=5;m='정답! 힌트를 써서 5점'}
+ else{G.combo++;pts=10+(G.combo-1)*5+(sec<10?5:0);m=G.combo>1?`정답! ${G.combo}콤보! +${pts}`:`정답! +${pts}`}
+ G.best=Math.max(G.best,G.combo);G.score+=pts;
+ if(S.mode==='time'&&S.bonus==='on'&&G.combo>0){const add=Math.min(G.combo,10);G.end+=add*1000;G.left+=add;m+=` · +${add}초`;const f=document.createElement('span');f.className='plus';f.textContent=`+${add}초`;$('#hTime').appendChild(f);setTimeout(()=>f.remove(),1000)}
+ G.solved.push({nums:G.p.nums,e:G.slots[b].e.slice(1,-1)});
+ render();say(m,'joy');sWin(G.combo);
+ setTimeout(()=>{if(G&&!G.over){next();}},650);
+}
+function undo(){
+ if(!G||G.lock||!G.hist.length)return;
+ const h=G.hist.pop();G.slots=h.slots;G.sel=h.sel;G.op=null;render();
+}
+function hint(){
+ if(!G||G.lock)return;
+ G.hinted=true;say(`힌트: 먼저 ${G.p.first}부터 계산해 봐요`,'idle');
+}
+function skip(){
+ if(!G||G.lock)return;
+ G.combo=0;
+ if(S.mode==='time'){say('넘겼어요. 콤보는 0부터!','oops');next();return}
+ G.lock=true;say(`정답 예시: ${G.p.sol} = ${S.tgt}`,'idle');hud();
+ setTimeout(()=>{if(G&&!G.over)next()},2600);
+}
+function finish(){
+ clearInterval(timer);if(!G||G.over)return;G.over=true;G.lock=true;hud();
+ const old=getBest(),rec=S.mode==='time'&&G.score>old;
+ if(rec)setBest(G.score);
+ $('#eTitle').innerHTML=S.mode==='time'?(rec&&G.score>0?'끝! <span class="rec">새 기록</span>':'시간 끝!'):'연습 끝!';
+ $('#eSub').textContent=S.mode==='time'?`${S.dur}초${S.bonus==='on'?'+보너스':''} 동안 ${S.tgt} 만들기 · ${({easy:'쉬움',mid:'보통',hard:'어려움'})[S.lv]}${!rec&&old?` · 최고 기록 ${old}점`:''}`:`${S.tgt} 만들기 연습`;
+ $('#eScore').textContent=G.score;$('#eSolved').textContent=G.solved.length;$('#eCombo').textContent=G.best;
+ $('#eLog').innerHTML=G.solved.length?G.solved.map(s=>`<li><span>${s.nums.join(' ')}</span>${s.e} = ${S.tgt}</li>`).join(''):'<li>이번 판에는 아직 만든 식이 없어요.</li>';
+ $('#ovEnd').classList.add('show');$('#ovEnd').scrollTop=0;
+ say('수고했어요!','joy');
+}
+
+$('#cards').addEventListener('click',e=>{const b=e.target.closest('.card[data-i]');if(b)tapCard(+b.dataset.i)});
+$('#ops').addEventListener('click',e=>{const b=e.target.closest('.op');if(b)tapOp(b.dataset.o)});
+$('#bUndo').onclick=undo;
+$('#bReset').onclick=()=>{if(G&&!G.lock){reset(false);say('처음 카드로 돌아왔어요','idle')}};
+$('#bHint').onclick=hint;$('#bSkip').onclick=skip;$('#bStop').onclick=()=>{if(G&&!G.over)finish()};
+const openRules=()=>{if(G&&!G.over&&S.mode==='time'&&G.paused==null){G.paused=G.end-performance.now();clearInterval(timer)}$('#rules').classList.add('show');$('#rulesX').focus()};
+const closeRules=()=>{$('#rules').classList.remove('show');if(G&&!G.over&&G.paused!=null){G.end=performance.now()+G.paused;G.paused=null;timer=setInterval(tick,100)}};
+$('#rulesBtn').onclick=openRules;$('#rulesX').onclick=closeRules;
+$('#rules').addEventListener('click',e=>{if(e.target.id==='rules')closeRules()});
+$('#bGo').onclick=start;$('#bAgain').onclick=start;
+const openSet=()=>{if(G&&!G.over){clearInterval(timer);G.over=true;G.lock=true}['#ovHome','#ovEnd'].forEach(x=>$(x).classList.remove('show'));drawOpts();$('#ovStart').classList.add('show');$('#ovStart').scrollTop=0;say('설정을 바꿔 보세요','idle')};
+$('#bSet').onclick=openSet;$('#setBtn').onclick=openSet;
+$('#bOk').onclick=()=>{$('#ovStart').classList.remove('show');drawOpts();$('#ovHome').classList.add('show');say('준비되면 시작!','idle')};
+document.addEventListener('keydown',e=>{
+ if($('#rules').classList.contains('show')){if(e.key==='Escape')closeRules();return}
+ if($('#ovHome').classList.contains('show')){if(e.key==='Enter'&&e.target===document.body){start()}return}
+ if($('#ovStart').classList.contains('show'))return;
+ if(!G||G.over)return;
+ if(e.key>='1'&&e.key<='4'){tapCard(+e.key-1);e.preventDefault()}
+ else if('+-*/'.includes(e.key)&&e.key.length===1){tapOp(e.key);e.preventDefault()}
+ else if(e.key==='x'||e.key==='X'){tapOp('*')}
+ else if(e.key==='Backspace'){undo();e.preventDefault()}
+ else if(e.key==='Escape'){if(!G.lock){reset(false)}}
+});
+
+drawOpts();say('준비되면 시작!','idle');
+G=null;$('#cards').innerHTML=[3,8,3,8].map(n=>`<div class="card">${n}</div>`).join('');hud();
+setTimeout(()=>all(S.tgt),50);
+}
+</script>
+</body>
+</html>
